@@ -36,6 +36,7 @@ import { useAdminUndo } from '@/contexts/AdminUndoContext'
 import { ApiError, apiFetch, type AdminUser, type ApiBooking } from '@/lib/api'
 import { canEditBookings } from '@/lib/admin-access'
 import PaymentMethodIcon from '@/components/admin/PaymentMethodIcon'
+import { BookingsJsonIO } from '@/components/admin/BookingsJsonIO'
 import {
   BOOKING_STATUS_OPTIONS,
   PAYMENT_METHOD_OPTIONS,
@@ -304,6 +305,7 @@ export default function AdminDashboardPage() {
   const isMobile = useIsMobile()
   const headerDate = date ?? new Date()
   const canEdit = session ? canEditBookings(session.role) : false
+  const isAdmin = session?.role === 'ADMIN'
 
   React.useEffect(() => {
     if (dateFromUrl) setDate(dateFromUrl)
@@ -798,6 +800,13 @@ export default function AdminDashboardPage() {
       />
 
       <div className="flex flex-col gap-4 rounded-lg border bg-background p-4">
+        {isAdmin ? (
+          <BookingsJsonIO
+            onImported={() => {
+              void reload()
+            }}
+          />
+        ) : null}
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
           <div className="min-w-0 space-y-1">
             <p className="text-sm font-medium leading-tight text-foreground">

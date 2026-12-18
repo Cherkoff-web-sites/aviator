@@ -22,11 +22,17 @@ import {
   filterBookingsForRole,
   generateCode,
   getDayStatus,
+  localDateKey,
   toDateKey,
 } from '../lib/helpers.js'
 import { defaultCertificateValidTo } from '../lib/dates.js'
 import { pushLog } from '../lib/app-log.js'
 import { emitAdmin, emitAll } from '../lib/socket.js'
+import {
+  buildBookingsExport,
+  normalizeImportedBooking,
+  parseBookingsImportBody,
+} from '../lib/bookings-io.js'
 import {
   pushNotification,
   notificationsForUser,
@@ -1036,6 +1042,70 @@ apiRouter.get('/admin/bookings', async (req, res) => {
   if (completed) broadcast()
   const store = readStore()
   res.json(filterBookingsForRole(store, req.session!.role, req.session!.userId, date))
+})
+
+/** Полная выгрузка записей (бэкап перед деплоем). Только ADMIN. */
+apiRouter.get('/admin/bookings/export', requireRoles('ADMIN'), (_req, res) => {
+  const store = readStore()
+  res.json(buildBookingsExport(store.bookings))
+})
+
+/**
+ * Загрузка записей из JSON (тот же формат, что export / Excel→JSON).
+ * mode=replace (по умолчанию) — заменить все записи; merge — дописать/обновить по id.
+ * Только ADMIN.
+ */
+apiRouter.post('/admin/bookings/import', requireRoles('ADMIN'), async (req, res) => {
+  const { bookings: rawList, mode } = parseBookingsImportBody(req.body)
+  if (!rawList.length) {
+    return res.status(400).json({ error: 'В файле нет массива bookings', code: 'EMPTY' })
+  }
+  const store = readStore()
+  const todayKey = localDateKey(getStoreNow(store))
+  const nowIso = new Date().toISOString()
+  const normalized: Booking[] = []
+  let skipped = 0
+  for (const row of rawList) {
+    const b = normalizeImportedBooking(row, { todayKey, nowIso })
+    if (!b) {
+      skipped++
+      continue
+    }
+    normalized.push(b)
+  }
+  if (!normalized.length) {
+    return res.status(400).json({
+      error: 'Не удалось разобрать ни одной записи',
+      code: 'INVALID',
+      skipped,
+    })
+  }
+
+  await updateStore((s) => {
+    if (mode === 'merge') {
+      const byId = new Map(s.bookings.map((b) => [b.id, b]))
+      for (const b of normalized) {
+        byId.set(b.id, b)
+      }
+      s.bookings = [...byId.values()]
+    } else {
+      s.bookings = normalized
+    }
+    autoCompletePastBookings(s)
+    pushLog(s, {
+      message: `Импорт записей (${mode}): ${normalized.length} шт., пропуск ${skipped}`,
+      context: 'booking',
+      meta: { imported: normalized.length, skipped, mode },
+    })
+  })
+  broadcast()
+  res.json({
+    ok: true,
+    mode,
+    imported: normalized.length,
+    skipped,
+    total: readStore().bookings.length,
+  })
 })
 
 apiRouter.post('/admin/bookings', requireRoles('ADMIN', 'MANAGER'), async (req, res) => {
