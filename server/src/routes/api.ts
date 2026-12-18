@@ -1057,6 +1057,8 @@ apiRouter.get('/admin/bookings/export', requireRoles('ADMIN'), (_req, res) => {
  */
 apiRouter.post('/admin/bookings/import', requireRoles('ADMIN'), async (req, res) => {
   const { bookings: rawList, mode } = parseBookingsImportBody(req.body)
+  const silent = Boolean((req.body as { silent?: boolean })?.silent)
+  const isFinal = (req.body as { final?: boolean })?.final !== false
   if (!rawList.length) {
     return res.status(400).json({ error: 'В файле нет массива bookings', code: 'EMPTY' })
   }
@@ -1092,17 +1094,20 @@ apiRouter.post('/admin/bookings/import', requireRoles('ADMIN'), async (req, res)
       s.bookings = normalized
     }
     autoCompletePastBookings(s)
-    pushLog(s, {
-      message: `Импорт записей (${mode}): ${normalized.length} шт., пропуск ${skipped}`,
-      context: 'booking',
-      meta: {
-        imported: String(normalized.length),
-        skipped: String(skipped),
-        mode,
-      },
-    })
+    if (!silent) {
+      pushLog(s, {
+        message: `Импорт записей (${mode}): ${normalized.length} шт., пропуск ${skipped}`,
+        context: 'booking',
+        meta: {
+          imported: String(normalized.length),
+          skipped: String(skipped),
+          mode,
+        },
+      })
+    }
   })
-  broadcast()
+  // Промежуточные чанки без broadcast — меньше дёрганья UI; финал — полный reload
+  if (isFinal) broadcast()
   res.json({
     ok: true,
     mode,

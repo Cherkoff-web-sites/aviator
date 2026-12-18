@@ -26,12 +26,15 @@ function StatusConfirmCard({
   pilots,
   shifts,
   stackIndex,
+  morePending,
   onDone,
 }: {
   booking: ApiBooking
   pilots: AdminUser[]
   shifts: { userId: string; simulatorSlug: string; date: string }[]
   stackIndex: number
+  /** Сколько ещё окон ждёт после текущего; 0 — счётчик скрыт. */
+  morePending: number
   onDone: () => void
 }) {
   const [status, setStatus] = React.useState<'CONFIRMED' | 'CANCELLED'>('CONFIRMED')
@@ -87,18 +90,27 @@ function StatusConfirmCard({
   return (
     <div
       className={cn(
-        'pointer-events-auto w-[min(100vw-2rem,360px)] rounded-xl border border-border bg-background p-4 shadow-2xl',
+        'pointer-events-auto absolute right-4 top-4 w-[min(100vw-2rem,360px)] rounded-xl border border-border bg-background p-4 shadow-2xl',
       )}
       style={{
-        transform: `translate(${stackIndex * 12}px, ${stackIndex * 12}px)`,
+        // только вниз — без сдвига вправо
+        transform: `translateY(${stackIndex * 10}px)`,
         zIndex: 220 - stackIndex,
       }}
       role="dialog"
       aria-modal="true"
       aria-labelledby={`status-confirm-${booking.id}`}
     >
-      <h3 id={`status-confirm-${booking.id}`} className="text-sm font-semibold text-foreground">
-        Клиент пришёл?
+      <h3
+        id={`status-confirm-${booking.id}`}
+        className="flex items-baseline gap-2 text-sm font-semibold text-foreground"
+      >
+        {morePending > 0 ? (
+          <span className="tabular-nums text-muted-foreground" aria-label={`Ещё ${morePending}`}>
+            +{morePending}
+          </span>
+        ) : null}
+        <span>Клиент пришёл?</span>
       </h3>
       <p className="mt-1 text-xs leading-snug text-muted-foreground">
         {booking.name} · {booking.startTime}–{booking.endTime} · {simLabel}
@@ -201,19 +213,15 @@ export default function StatusConfirmHost() {
   return (
     <div className="pointer-events-none fixed inset-0 z-[210] overflow-hidden">
       {queue.map((booking, i) => (
-        <div
+        <StatusConfirmCard
           key={booking.id}
-          className="pointer-events-none absolute right-4 top-4"
-          style={{ zIndex: 220 + i }}
-        >
-          <StatusConfirmCard
-            booking={booking}
-            pilots={pilots ?? []}
-            shifts={shifts ?? []}
-            stackIndex={i}
-            onDone={() => void reload()}
-          />
-        </div>
+          booking={booking}
+          pilots={pilots ?? []}
+          shifts={shifts ?? []}
+          stackIndex={i}
+          morePending={i === 0 ? queue.length - 1 : 0}
+          onDone={() => void reload()}
+        />
       ))}
     </div>
   )
