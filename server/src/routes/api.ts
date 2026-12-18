@@ -1095,7 +1095,11 @@ apiRouter.post('/admin/bookings/import', requireRoles('ADMIN'), async (req, res)
     pushLog(s, {
       message: `Импорт записей (${mode}): ${normalized.length} шт., пропуск ${skipped}`,
       context: 'booking',
-      meta: { imported: normalized.length, skipped, mode },
+      meta: {
+        imported: String(normalized.length),
+        skipped: String(skipped),
+        mode,
+      },
     })
   })
   broadcast()
