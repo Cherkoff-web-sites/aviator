@@ -14,6 +14,7 @@ import type {
   WorkHourEntry,
 } from '../types.js'
 import { formatDisplayDate } from './display-date.js'
+import { moscowMinutes } from './moscow-time.js'
 import { DEFAULT_DOCUMENTS } from './default-documents.js'
 import { DEFAULT_CERTIFICATE_DESIGNS } from './certificate-designs.js'
 
@@ -202,7 +203,7 @@ function alignTodayStatus(
 
 /** Сегодня: каждый статус, оба тренажёра, все варианты оплаты и акций. */
 function todaySpecs(today: string, base: Date, now: Date = new Date()): BookingSpec[] {
-  const nowMins = now.getHours() * 60 + now.getMinutes()
+  const nowMins = moscowMinutes(now)
   const raw: BookingSpec[] = [
     { date: today, start: '12:00', duration: 30, sim: B737, status: 'DONE', paid: true, online: true, client: 0, comment: 'Будем с ребёнком' },
     { date: today, start: '13:00', duration: 60, sim: B737, status: 'DONE', paid: true, client: 1, cert: '111101' },

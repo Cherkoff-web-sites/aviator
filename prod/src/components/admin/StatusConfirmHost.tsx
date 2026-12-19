@@ -1,12 +1,11 @@
 import * as React from 'react'
-import { format } from 'date-fns'
-
 import { Button } from '@/components/ui/button'
 import { useAdminAuth } from '@/contexts/AdminAuthContext'
 import { useServerClock } from '@/contexts/ServerClockContext'
 import { useLiveData } from '@/hooks/useLiveData'
 import { apiFetch, type AdminUser, type ApiBooking } from '@/lib/api'
 import { canEditBookings } from '@/lib/admin-access'
+import { moscowDateKey, moscowMinutes } from '@/lib/moscow-time'
 import { cn } from '@/lib/utils'
 
 function timeToMins(t: string) {
@@ -169,7 +168,7 @@ export default function StatusConfirmHost() {
   const { session } = useAdminAuth()
   const canEdit = session ? canEditBookings(session.role) : false
   const { now: effectiveNow } = useServerClock()
-  const todayKey = format(effectiveNow, 'yyyy-MM-dd')
+  const todayKey = moscowDateKey(effectiveNow)
 
   const { data: rows, reload } = useLiveData(
     () => apiFetch<ApiBooking[]>(`/api/admin/bookings?date=${todayKey}`),
@@ -202,7 +201,7 @@ export default function StatusConfirmHost() {
   )
 
   const queue = React.useMemo(() => {
-    const nowMins = timeToMins(format(effectiveNow, 'HH:mm'))
+    const nowMins = moscowMinutes(effectiveNow)
     return (rows ?? [])
       .filter((r) => needsConfirm(r, todayKey, nowMins))
       .sort((a, b) => a.startTime.localeCompare(b.startTime))

@@ -6,7 +6,7 @@ import AdminFormModal from '@/components/admin/AdminFormModal'
 import { Button } from '@/components/ui/button'
 import { Calendar } from '@/components/ui/calendar'
 import { Input } from '@/components/ui/input'
-import { BOOKING_TIME_SLOTS } from '@/components/booking/bookingTimeSlots'
+import { BOOKING_DAY_END, BOOKING_TIME_SLOTS } from '@/components/booking/bookingTimeSlots'
 import { formatAdminDate } from '@/lib/admin-date'
 import { apiFetch } from '@/lib/api'
 
@@ -30,7 +30,7 @@ export type MaintenanceToEditRow = {
   notes: string
 }
 
-const END_SLOTS = [...BOOKING_TIME_SLOTS, '19:00', '20:00', '21:00'] as const
+const END_SLOTS = [...new Set([...BOOKING_TIME_SLOTS, BOOKING_DAY_END])].sort()
 
 const selectClass =
   'mt-1 flex h-9 w-full rounded-md border border-input bg-transparent px-3 text-sm shadow-sm'

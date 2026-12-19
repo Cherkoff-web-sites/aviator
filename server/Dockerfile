@@ -8,9 +8,11 @@ RUN npm run build
 
 FROM node:20-alpine
 WORKDIR /app
+RUN apk add --no-cache tzdata
 ENV NODE_ENV=production
 ENV PORT=3001
 ENV STORE_PATH=/app/data/store.json
+ENV TZ=Europe/Moscow
 COPY package.json package-lock.json ./
 RUN npm ci --omit=dev
 COPY --from=build /app/dist ./dist

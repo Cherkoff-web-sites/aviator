@@ -1,16 +1,6 @@
 import { useServerClock } from '@/contexts/ServerClockContext'
+import { formatMoscowDateTime } from '@/lib/moscow-time'
 import { cn } from '@/lib/utils'
-
-function formatClock(d: Date) {
-  return d.toLocaleString('ru-RU', {
-    day: '2-digit',
-    month: '2-digit',
-    year: 'numeric',
-    hour: '2-digit',
-    minute: '2-digit',
-    second: '2-digit',
-  })
-}
 
 /** Компактные часы внизу экрана: текущая (эффективная) дата и время. */
 export default function ServerClockBadge() {
@@ -24,10 +14,10 @@ export default function ServerClockBadge() {
           ? 'border-amber-300/80 bg-amber-50/95 text-amber-950 dark:border-amber-700 dark:bg-amber-950/90 dark:text-amber-100'
           : 'border-border/80 bg-background/90 text-muted-foreground',
       )}
-      title={active ? 'Демо-время сервера (идёт в реальном темпе)' : 'Время сервера'}
+      title={active ? 'Демо-время (МСК, идёт в реальном темпе)' : 'Время сервера (МСК)'}
     >
       {active ? <span className="mr-1.5 font-semibold">Демо</span> : null}
-      <span>{formatClock(now)}</span>
+      <span>{formatMoscowDateTime(now, true)}</span>
     </div>
   )
 }

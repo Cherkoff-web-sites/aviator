@@ -52,6 +52,7 @@ import { useCertificateDesigns } from '@/hooks/useCertificateDesigns'
 import { useServerClock } from '@/contexts/ServerClockContext'
 import { sanitizeCertificateDigitsInput } from '@/lib/fieldInput'
 import { formatAdminDate } from '@/lib/admin-date'
+import { moscowDateKey } from '@/lib/moscow-time'
 import { cn } from '@/lib/utils'
 
 const PENCIL = '/assets/admin/certificates_pencil_icon.svg'
@@ -71,7 +72,7 @@ export default function AdminCertificatesPage() {
   const { pushUndo } = useAdminUndo()
   const { now: serverNow } = useServerClock()
   const canEdit = session ? canEditBookings(session.role) : false
-  const todayKey = format(serverNow, 'yyyy-MM-dd')
+  const todayKey = moscowDateKey(serverNow)
 
   const { data, reload } = useLiveData(
     () => apiFetch<ApiCertificate[]>('/api/admin/certificates'),
@@ -88,8 +89,8 @@ export default function AdminCertificatesPage() {
     durationMin: 30,
     paymentMethod: 'OFFLINE' as 'ONLINE' | 'OFFLINE',
     paymentStatus: 'PAID' as const,
-    validFrom: format(new Date(), 'yyyy-MM-dd'),
-    validTo: defaultCertificateValidToIso(format(new Date(), 'yyyy-MM-dd')),
+    validFrom: moscowDateKey(new Date()),
+    validTo: defaultCertificateValidToIso(moscowDateKey(new Date())),
     simulatorSlug: 'boeing-737',
     designColor: 'es-b737ng' as CertificateDesignColor,
     status: 'ACTIVE',
@@ -146,8 +147,8 @@ export default function AdminCertificatesPage() {
       durationMin,
       paymentMethod: 'OFFLINE',
       paymentStatus: 'PAID',
-      validFrom: format(new Date(), 'yyyy-MM-dd'),
-      validTo: defaultCertificateValidToIso(format(new Date(), 'yyyy-MM-dd')),
+      validFrom: moscowDateKey(new Date()),
+      validTo: defaultCertificateValidToIso(moscowDateKey(new Date())),
       simulatorSlug,
       designColor,
       status: 'ACTIVE',
@@ -462,7 +463,7 @@ export default function AdminCertificatesPage() {
         <div className="grid gap-3 sm:grid-cols-2">
           <div className="text-sm sm:col-span-2">
             <span className="text-muted-foreground">
-              {editId ? 'Номер' : 'Серия + номер (макс. 13 букв/цифр, тире не считаются)'}
+              {editId ? 'Номер' : 'Серия + номер'}
             </span>
             <div className="mt-1 flex items-center gap-1.5">
               <select

@@ -81,7 +81,7 @@ export type CertificateDesign = {
   key: string
   /** Дублирует code (для совместимости); в UI не показываем «названия цветов». */
   label: string
-  /** Серия в номере, напр. EB-B737NG- (макс. 13 вместе с цифрами) */
+  /** Серия в номере, напр. EB-B737NG- */
   code: string
   simulatorSlug: string
   /** Минуты полёта, зашитые в эту серию */

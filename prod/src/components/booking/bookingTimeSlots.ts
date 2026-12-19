@@ -1,8 +1,15 @@
 /** Начало рабочего дня для сетки публичного бронирования. */
 export const BOOKING_DAY_START = '12:00'
 
-/** Последний допустимый старт полёта в обычный день (пустая сетка). */
-export const BOOKING_DAY_LAST_START = '18:00'
+/** Конец рабочего дня: полёт должен закончиться не позже этого времени. */
+export const BOOKING_DAY_END = '22:00'
+
+/** Последний старт, при котором полёт длительности durationMin ещё успевает закончиться к закрытию. */
+export function bookingDayLastStart(durationMin: number, dayEnd = BOOKING_DAY_END): string {
+  const end = timeHmToMins(dayEnd)
+  const dur = Math.max(1, Math.floor(durationMin) || 1)
+  return minsToTimeHm(Math.max(0, end - dur))
+}
 
 export type BusyInterval = {
   startTime: string
@@ -44,7 +51,7 @@ export function buildPackedStartSlots(opts: {
   const gapMin = Math.max(0, Math.floor(opts.gapMin))
   const step = durationMin + gapMin
   const dayStart = timeHmToMins(opts.dayStart ?? BOOKING_DAY_START)
-  const lastStart = timeHmToMins(opts.lastStart ?? BOOKING_DAY_LAST_START)
+  const lastStart = timeHmToMins(opts.lastStart ?? bookingDayLastStart(durationMin))
   if (lastStart < dayStart) return []
 
   const busy = (opts.busy ?? [])
@@ -160,14 +167,17 @@ export function resolveComboOrder(opts: {
   return null
 }
 
-/** Кандидаты старта 2в1: шаг 15 мин 12:00–18:00 (не привязаны к сетке одного тренажёра). */
+/** Кандидаты старта 2в1: шаг 15 мин, вторая нога заканчивается не позже закрытия. */
 export function buildComboCandidateStarts(opts?: {
   dayStart?: string
   lastStart?: string
   stepMin?: number
+  gapMin?: number
 }): string[] {
   const dayStart = timeHmToMins(opts?.dayStart ?? BOOKING_DAY_START)
-  const lastStart = timeHmToMins(opts?.lastStart ?? BOOKING_DAY_LAST_START)
+  const gapMin = Math.max(0, opts?.gapMin ?? 15)
+  const comboSpan = 30 + gapMin + 30
+  const lastStart = timeHmToMins(opts?.lastStart ?? bookingDayLastStart(comboSpan))
   const step = Math.max(5, opts?.stepMin ?? 15)
   const out: string[] = []
   for (let t = dayStart; t <= lastStart; t += step) {

@@ -88,11 +88,6 @@ function SiteFooter() {
                         Контакты
                       </Link>
                     </li>
-                    <li>
-                      <Link to="/admin" className={linkClass}>
-                        Админ-панель
-                      </Link>
-                    </li>
                   </ul>
                 </div>
 
@@ -293,11 +288,6 @@ function SiteFooter() {
                 <li>
                   <Link to="/contacts" className={linkClass}>
                     Контакты
-                  </Link>
-                </li>
-                <li>
-                  <Link to="/admin" className={linkClass}>
-                    Админ-панель
                   </Link>
                 </li>
               </ul>

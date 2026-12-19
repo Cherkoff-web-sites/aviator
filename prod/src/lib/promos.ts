@@ -1,13 +1,11 @@
 import type { ApiPromo } from '@/lib/api'
+import { moscowDateKey } from '@/lib/moscow-time'
 
 export type BookingPromoKind = 'birthday' | 'happy-hours'
 
-/** Сегодня (локально) в YYYY-MM-DD. */
+/** Сегодня по Москве в YYYY-MM-DD. */
 export function todayDateKey(now = new Date()): string {
-  const y = now.getFullYear()
-  const m = String(now.getMonth() + 1).padStart(2, '0')
-  const d = String(now.getDate()).padStart(2, '0')
-  return `${y}-${m}-${d}`
+  return moscowDateKey(now)
 }
 
 /**

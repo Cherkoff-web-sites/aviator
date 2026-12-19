@@ -1,33 +1,11 @@
 import type { CertificateDesign } from '../types.js'
 
-/**
- * Макс. букв+цифр в полном номере (тире не считаются).
- * Пример: EB-MI2-737NG-001 → 13 значимых символов при тире в серии.
- */
-export const CERTIFICATE_NUMBER_MAX_LEN = 13
-
-export function certificateAlnumLength(value: string): number {
-  return String(value ?? '').replace(/[^A-Za-z0-9]/g, '').length
-}
-
-/** Обрезает серию по лимиту букв+цифр (тире сохраняются). Запас ≥1 на цифры номера. */
-export function clipCertificateSeriesCode(
-  raw: string,
-  maxAlnum = CERTIFICATE_NUMBER_MAX_LEN - 1,
-): string {
-  const upper = String(raw ?? '')
+/** Нормализует серию номера: верхний регистр, без «№». */
+export function clipCertificateSeriesCode(raw: string): string {
+  return String(raw ?? '')
     .toUpperCase()
     .replace(/^№\s*/, '')
-  let alnum = 0
-  let out = ''
-  for (const ch of upper) {
-    if (/[A-Z0-9]/.test(ch)) {
-      if (alnum >= maxAlnum) continue
-      alnum += 1
-    }
-    out += ch
-  }
-  return out
+    .slice(0, 24)
 }
 
 /**
@@ -39,7 +17,6 @@ export const DEFAULT_CERTIFICATE_DESIGNS: CertificateDesign[] = [
     id: 'cd-eb-mi2-737ng',
     key: 'eb-mi2-737ng',
     label: 'EB-MI2-737NG-',
-    /** 10 букв/цифр в серии → до 3 цифр номера при лимите 13 (тире не считаются). */
     code: 'EB-MI2-737NG-',
     simulatorSlug: 'combo',
     durationMin: 60,
@@ -272,10 +249,7 @@ export function nextCertificateNumber(counter: number, design: CertificateDesign
   const prefix = String(design.code || '')
     .toUpperCase()
     .replace(/^№\s*/, '')
-  const maxDigits = Math.max(0, CERTIFICATE_NUMBER_MAX_LEN - certificateAlnumLength(prefix))
-  if (maxDigits <= 0) return prefix
-  const raw = String(Math.max(0, counter))
-  const digits = raw.length > maxDigits ? raw.slice(-maxDigits) : raw.padStart(Math.min(maxDigits, 3), '0')
+  const digits = String(Math.max(0, counter)).padStart(3, '0')
   return `${prefix}${digits}`
 }
 
@@ -291,8 +265,6 @@ export function allocateNextCertificateNumber(
   const prefix = String(design.code || '')
     .toUpperCase()
     .replace(/^№\s*/, '')
-  const maxDigits = Math.max(0, CERTIFICATE_NUMBER_MAX_LEN - certificateAlnumLength(prefix))
-  if (maxDigits <= 0) return prefix
 
   let maxNum = Math.max(0, counterFallback) - 1
   for (const c of certificates) {
@@ -304,9 +276,8 @@ export function allocateNextCertificateNumber(
     if (Number.isFinite(v) && v > maxNum) maxNum = v
   }
   const next = maxNum + 1
-  const digits = String(next).padStart(Math.min(maxDigits, 3), '0')
-  const clipped = digits.length > maxDigits ? digits.slice(-maxDigits) : digits
-  return `${prefix}${clipped}`
+  const digits = String(next).padStart(3, '0')
+  return `${prefix}${digits}`
 }
 
 export function isCertificateNumberTaken(

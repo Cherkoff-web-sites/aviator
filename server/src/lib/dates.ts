@@ -1,8 +1,13 @@
-import { addDays, addMinutes, format, getDay, parseISO, startOfDay } from 'date-fns'
+import { addDays, addMinutes, getDay, parseISO } from 'date-fns'
+import { moscowDateKey } from './moscow-time.js'
 
 export function toDateKey(d: Date | string) {
-  const date = typeof d === 'string' ? parseISO(d) : d
-  return format(startOfDay(date), 'yyyy-MM-dd')
+  if (typeof d === 'string') {
+    const m = d.match(/^(\d{4}-\d{2}-\d{2})/)
+    if (m) return m[1]
+    return moscowDateKey(parseISO(d))
+  }
+  return moscowDateKey(d)
 }
 
 export function isWeekend(d: Date) {

@@ -1,35 +1,14 @@
+import { moscowDateKey } from '@/lib/moscow-time'
+
 /** Цвет/вид бланка сертификата — ключ из настроек. */
 export type CertificateDesignColor = string
 
-/** Макс. букв+цифр в полном номере (тире/прочие разделители не считаются). */
-export const CERTIFICATE_NUMBER_MAX_LEN = 13
-
-/** Длина только из A–Z / 0–9 (тире не входят в лимит 13). */
-export function certificateAlnumLength(value: string): number {
-  return String(value ?? '').replace(/[^A-Za-z0-9]/g, '').length
-}
-
-/**
- * Обрезает серию так, чтобы букв+цифр было ≤ maxAlnum (тире сохраняются).
- * По умолчанию оставляем запас минимум на 1 цифру номера.
- */
-export function clipCertificateSeriesCode(
-  raw: string,
-  maxAlnum = CERTIFICATE_NUMBER_MAX_LEN - 1,
-): string {
-  const upper = String(raw ?? '')
+/** Нормализует серию номера: верхний регистр, без «№». */
+export function clipCertificateSeriesCode(raw: string): string {
+  return String(raw ?? '')
     .toUpperCase()
     .replace(/^№\s*/, '')
-  let alnum = 0
-  let out = ''
-  for (const ch of upper) {
-    if (/[A-Z0-9]/.test(ch)) {
-      if (alnum >= maxAlnum) continue
-      alnum += 1
-    }
-    out += ch
-  }
-  return out
+    .slice(0, 24)
 }
 
 export type CertificateDesignRow = {
@@ -174,15 +153,12 @@ export function buildCertificateNumber(code: string, digits: string) {
     .toUpperCase()
     .replace(/^№\s*/, '')
   const d = digits.replace(/\D/g, '')
-  const maxDigits = maxDigitsForCode(prefix)
-  return `${prefix}${d.slice(0, maxDigits)}`
+  return `${prefix}${d.slice(0, maxDigitsForCode(prefix))}`
 }
 
-export function maxDigitsForCode(code: string) {
-  const prefix = String(code ?? '')
-    .toUpperCase()
-    .replace(/^№\s*/, '')
-  return Math.max(0, CERTIFICATE_NUMBER_MAX_LEN - certificateAlnumLength(prefix))
+/** Цифровая часть номера — без привязки к длине серии. */
+export function maxDigitsForCode(_code?: string) {
+  return 12
 }
 
 /** Разобрать номер: самый длинный подходящий префикс серии + цифры. */
@@ -322,11 +298,7 @@ export function certificateUrgency(
   status: string,
   today = new Date(),
 ): { tone: CertUrgencyTone; label: string; daysLeft: number | null; expired: boolean } {
-  const todayKey = [
-    today.getFullYear(),
-    String(today.getMonth() + 1).padStart(2, '0'),
-    String(today.getDate()).padStart(2, '0'),
-  ].join('-')
+  const todayKey = moscowDateKey(today)
 
   if (status === 'PENDING_CONFIRMATION') {
     return { tone: 'muted', label: 'Подтверждение email', daysLeft: null, expired: false }
@@ -345,7 +317,8 @@ export function certificateUrgency(
 
   const [y, m, d] = validTo.split('-').map(Number)
   const end = new Date(y, (m ?? 1) - 1, d ?? 1)
-  const start = new Date(today.getFullYear(), today.getMonth(), today.getDate())
+  const [ty, tm, td] = todayKey.split('-').map(Number)
+  const start = new Date(ty, (tm ?? 1) - 1, td ?? 1)
   const daysLeft = Math.max(0, Math.round((end.getTime() - start.getTime()) / 86400000))
 
   if (daysLeft <= 7) {
@@ -370,11 +343,7 @@ export function certificateDisplayStatus(
   if (status === 'PENDING_CONFIRMATION') return { label: 'Подтверждение email', tone: 'muted' }
   if (status === 'CANCELLED') return { label: 'Отменён', tone: 'muted' }
   if (status === 'USED') return { label: 'Использован', tone: 'muted' }
-  const todayKey = [
-    today.getFullYear(),
-    String(today.getMonth() + 1).padStart(2, '0'),
-    String(today.getDate()).padStart(2, '0'),
-  ].join('-')
+  const todayKey = moscowDateKey(today)
   if (status === 'EXPIRED' || validTo < todayKey) {
     return { label: 'Просрочен', tone: 'red' }
   }

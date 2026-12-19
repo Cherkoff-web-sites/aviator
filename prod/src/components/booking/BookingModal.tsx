@@ -1,5 +1,5 @@
 import * as Dialog from '@radix-ui/react-dialog'
-import { format, isWeekend, startOfToday } from 'date-fns'
+import { format, isWeekend } from 'date-fns'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { DayPicker, DayFlag, SelectionState, UI } from 'react-day-picker'
 import { ru as ruRdp } from 'react-day-picker/locale'
@@ -21,6 +21,7 @@ import { usePublicSettings } from '../../hooks/usePublicSettings'
 import { useCertificateDesigns } from '../../hooks/useCertificateDesigns'
 import { phoneToTelHref, usePublicContacts } from '../../hooks/usePublicContacts'
 import { useServerNow } from '../../contexts/ServerClockContext'
+import { moscowCalendarDate } from '../../lib/moscow-time'
 import {
   clearBookingDraft,
   clearBookingOtpPending,
@@ -371,7 +372,7 @@ function BookingModal() {
 
   const [dateTimeOpen, setDateTimeOpen] = useState(false)
   const [birthdayPickerOpen, setBirthdayPickerOpen] = useState(false)
-  const [birthdayPickerDate, setBirthdayPickerDate] = useState<Date>(() => startOfToday())
+  const [birthdayPickerDate, setBirthdayPickerDate] = useState<Date>(() => moscowCalendarDate())
   const [wizardStep, setWizardStep] = useState<WizardStep>('form')
   const [otpDigits, setOtpDigits] = useState<string[]>(() => OTP_EMPTY())
   const [resendSec, setResendSec] = useState(60)
@@ -785,7 +786,7 @@ function BookingModal() {
       certificate: hasGiftCert && certValid && certInfo ? certInfo : null,
       requireValidCertificate: hasGiftCert && !(certValid === true && certInfo),
       timeSlots: isCombo
-        ? buildComboCandidateStarts({ stepMin: Math.max(5, gapMin || 15) })
+        ? buildComboCandidateStarts({ stepMin: Math.max(5, gapMin || 15), gapMin: gapMin || 15 })
         : buildPackedStartSlots({
             durationMin,
             gapMin,
@@ -832,7 +833,7 @@ function BookingModal() {
     const dur = isCombo ? 30 : durationMin
     if (isCombo) {
       // 2в1: ищем якорь, где свободна ЛЮБАЯ последовательность (Boeing→Ми-2 или Ми-2→Boeing)
-      let slots = buildComboCandidateStarts({ stepMin: Math.max(5, gapMin || 15) })
+      let slots = buildComboCandidateStarts({ stepMin: Math.max(5, gapMin || 15), gapMin: gapMin || 15 })
       if (happyHoursOnly) slots = slots.filter((t) => isHappyHourTime(t))
       if (!selectedDate) return slots
       const dateKey = format(selectedDate, 'yyyy-MM-dd')
@@ -1226,7 +1227,7 @@ function BookingModal() {
 
   const openBirthdayPicker = useCallback(() => {
     const parsed = parseBirthdayDdMm(birthdayDate, new Date().getFullYear())
-    setBirthdayPickerDate(parsed ?? startOfToday())
+    setBirthdayPickerDate(parsed ?? moscowCalendarDate())
     setDateTimeOpen(false)
     setBirthdayPickerOpen(true)
   }, [birthdayDate])
@@ -1805,7 +1806,6 @@ function BookingModal() {
                         <p className="mt-1.5 text-[12px] text-[#5a6578]">
                           Полный номер:{' '}
                           <span className="font-semibold text-[#002D62]">{giftCertNumber}</span>
-                          {' · '}макс. 13 букв/цифр
                         </p>
                         <PromoTip>
                           <p className="mb-0">
@@ -2238,7 +2238,7 @@ function BookingModal() {
                     <DayPicker
                       mode="single"
                       selected={selectedDate ?? undefined}
-                      defaultMonth={selectedDate ?? startOfToday()}
+                      defaultMonth={selectedDate ?? moscowCalendarDate()}
                       onSelect={(d) => {
                         setSelectedDate(d ?? null)
                         setSelectedTime(null)
@@ -2253,7 +2253,7 @@ function BookingModal() {
                       className="booking-rdp w-full max-w-none [--rdp-accent-color:#0075FF] [--rdp-background-color:#fff]"
                       classNames={dayPickerClassNames}
                       modifiersClassNames={{
-                        today: happyHoursOnly && isWeekend(startOfToday()) ? 'opacity-50' : '',
+                        today: happyHoursOnly && isWeekend(moscowCalendarDate()) ? 'opacity-50' : '',
                       }}
                     />
                   </div>

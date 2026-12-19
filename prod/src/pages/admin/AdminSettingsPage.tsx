@@ -479,8 +479,7 @@ export default function AdminSettingsPage() {
           </CardTitle>
           <p className="mt-1 text-sm text-muted-foreground">
             Серия (например EB-B737NG-) — название бланка. К ней привязаны тренажёр, минуты и
-            цвет. В полном номере считаются только буквы и цифры — максимум 13; тире не входят в
-            лимит. В серии оставляем запас минимум на одну цифру.
+            цвет. Номер собирается как серия плюс порядковые цифры.
           </p>
         </CardHeader>
         <CardContent className="flex flex-col gap-3 pb-6">

@@ -3,12 +3,12 @@ import {
   addMonths,
   differenceInCalendarDays,
   format,
-  isSameDay,
   isWeekend,
   startOfDay,
 } from 'date-fns'
 import type { ApiPriceRow } from '@/lib/api'
 import { formatAdminDate } from '@/lib/admin-date'
+import { moscowCalendarDate, moscowDateKey, moscowMinutes } from '@/lib/moscow-time'
 
 export type CalendarStatus = 'OPEN' | 'BLOCKED' | 'HOLIDAY'
 
@@ -150,13 +150,13 @@ export function isPersonNameValid(name: string): boolean {
   return letters.length >= 2
 }
 
-/** Слот уже прошёл (для сегодняшнего дня). */
+/** Слот уже прошёл (для сегодняшнего дня по Москве). */
 export function isTimeSlotPast(date: Date, time: string, now = new Date()): boolean {
-  if (!isSameDay(date, now)) return false
+  const dateKey = formatDateKey(date)
+  const todayKey = moscowDateKey(now)
+  if (dateKey !== todayKey) return dateKey < todayKey
   const [h, m] = time.split(':').map(Number)
-  const slot = new Date(now)
-  slot.setHours(h, m ?? 0, 0, 0)
-  return slot.getTime() <= now.getTime()
+  return (h ?? 0) * 60 + (m ?? 0) <= moscowMinutes(now)
 }
 
 function timeToMins(t: string): number {
@@ -364,8 +364,8 @@ export function isBookingDateDisabled(
   opts: BookingDateDisableOpts,
 ): boolean {
   const now = opts.now ?? new Date()
-  const today = startOfDay(now)
-  if (date < today) return true
+  const today = moscowCalendarDate(now)
+  if (formatDateKey(date) < moscowDateKey(now)) return true
   const max = addMonths(today, opts.bookingWindowMonths)
   if (date > max) return true
 
@@ -410,7 +410,7 @@ export function isBookingDateDisabled(
     return boeingFirst || mi2First
   }
 
-  if (slotsForDay?.length && isSameDay(date, today)) {
+  if (slotsForDay?.length && formatDateKey(date) === moscowDateKey(now)) {
     if (opts.comboMode) {
       const usable = slotsForDay.filter(
         (t) => !isTimeSlotPast(date, t, now) && comboMaintOk(t),
@@ -452,7 +452,7 @@ export function findFirstBookableDate(
   calendar: Record<string, CalendarStatus>,
   opts: BookingDateDisableOpts,
 ): Date | null {
-  const today = startOfDay(opts.now ?? new Date())
+  const today = moscowCalendarDate(opts.now ?? new Date())
   const max = addMonths(today, opts.bookingWindowMonths)
   for (let d = today; d <= max; d = addDays(d, 1)) {
     if (!isBookingDateDisabled(d, calendar, opts)) return d
@@ -470,8 +470,9 @@ export function describeBookingDateTimeProblem(
   if (!date) return 'Выберите дату полёта в календаре.'
   if (!time) return 'Выберите время начала полёта.'
 
-  const today = startOfDay(new Date())
-  if (date < today) return 'Нельзя выбрать прошедшую дату. Выберите сегодня или позже.'
+  const now = opts.now ?? new Date()
+  const today = moscowCalendarDate(now)
+  if (formatDateKey(date) < moscowDateKey(now)) return 'Нельзя выбрать прошедшую дату. Выберите сегодня или позже.'
 
   const max = addMonths(today, opts.bookingWindowMonths)
   if (date > max) {

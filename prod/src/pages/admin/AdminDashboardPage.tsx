@@ -32,6 +32,7 @@ import { useHighlightRow } from '@/hooks/useHighlightRow'
 import { useIsMobile } from '@/hooks/use-mobile'
 import { useLiveData } from '@/hooks/useLiveData'
 import { useAdminAuth } from '@/contexts/AdminAuthContext'
+import { useServerClock } from '@/contexts/ServerClockContext'
 import { useAdminUndo } from '@/contexts/AdminUndoContext'
 import { ApiError, apiFetch, type AdminUser, type ApiBooking } from '@/lib/api'
 import { canEditBookings } from '@/lib/admin-access'
@@ -52,6 +53,7 @@ import {
   type OptionListRow,
 } from '@/lib/option-list-utils'
 import { formatAdminDate } from '@/lib/admin-date'
+import { moscowCalendarDate, moscowDateKey } from '@/lib/moscow-time'
 import { isTimeHmValid, sanitizeTimeHmInput } from '@/lib/fieldInput'
 import { cn } from '@/lib/utils'
 
@@ -287,7 +289,7 @@ export default function AdminDashboardPage() {
     return isValid(parsed) ? parsed : undefined
   }, [searchParams])
 
-  const [date, setDate] = React.useState<Date | undefined>(() => dateFromUrl ?? new Date())
+  const [date, setDate] = React.useState<Date | undefined>(() => dateFromUrl ?? moscowCalendarDate())
   const [formOpen, setFormOpen] = React.useState(false)
   const [editId, setEditId] = React.useState<string | null>(null)
   const [deleteTarget, setDeleteTarget] = React.useState<BookingRow | null>(null)
@@ -301,18 +303,29 @@ export default function AdminDashboardPage() {
   const [form, setForm] = React.useState(EMPTY_FORM)
   const [initialForm, setInitialForm] = React.useState(EMPTY_FORM)
   const { session } = useAdminAuth()
+  const { now: serverNow } = useServerClock()
   const { pushUndo } = useAdminUndo()
   const isMobile = useIsMobile()
-  const headerDate = date ?? new Date()
+  const headerDate = date ?? moscowCalendarDate()
   const canEdit = session ? canEditBookings(session.role) : false
   const isAdmin = session?.role === 'ADMIN'
 
+  const serverTodayKey = moscowDateKey(serverNow)
+  const datePickedRef = React.useRef(Boolean(dateFromUrl))
   React.useEffect(() => {
-    if (dateFromUrl) setDate(dateFromUrl)
+    if (dateFromUrl) {
+      datePickedRef.current = true
+      setDate(dateFromUrl)
+    }
   }, [dateFromUrl])
+  React.useEffect(() => {
+    if (dateFromUrl || datePickedRef.current) return
+    setDate(moscowCalendarDate(serverNow))
+  }, [dateFromUrl, serverNow, serverTodayKey])
 
   const selectDate = React.useCallback(
     (next: Date | undefined) => {
+      datePickedRef.current = true
       setDate(next)
       setSearchParams(
         (prev) => {

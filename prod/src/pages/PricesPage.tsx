@@ -12,6 +12,7 @@ import { usePublicPromos } from '../hooks/usePublicPromos'
 import { useSiteImages } from '../hooks/useSiteImages'
 import { durationChoicesFromList } from '../lib/option-list-utils'
 import { formatAdminDate } from '../lib/admin-date'
+import { moscowDateKey } from '../lib/moscow-time'
 import {
   applyComboPricingBlock,
   applySiteImagesToSimulator,
@@ -41,11 +42,7 @@ function promoDisabledReason(
 ): string | undefined {
   if (!promo) return 'Акция не настроена'
   if (!promo.active) return 'Акция временно отключена'
-  const today = [
-    now.getFullYear(),
-    String(now.getMonth() + 1).padStart(2, '0'),
-    String(now.getDate()).padStart(2, '0'),
-  ].join('-')
+  const today = moscowDateKey(now)
   const start = String(promo.startDate || '').slice(0, 10)
   if (start && today < start) {
     return `Акция начнётся ${formatAdminDate(start)}`
@@ -71,12 +68,7 @@ function PricesPage() {
     [optionLists?.duration],
   )
   /** Только календарный день — без тика каждую секунду (иначе тарифы пересобираются). */
-  const todayKey = useMemo(() => {
-    const y = serverNow.getFullYear()
-    const m = String(serverNow.getMonth() + 1).padStart(2, '0')
-    const d = String(serverNow.getDate()).padStart(2, '0')
-    return `${y}-${m}-${d}`
-  }, [serverNow.getFullYear(), serverNow.getMonth(), serverNow.getDate()])
+  const todayKey = useMemo(() => moscowDateKey(serverNow), [serverNow])
 
   const boeingSim = applySiteImagesToSimulator('boeing-737', images)
   const mi2Sim = applySiteImagesToSimulator('mi-2', images)

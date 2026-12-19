@@ -7,6 +7,11 @@ import { Input } from '@/components/ui/input'
 import { useAdminAuth } from '@/contexts/AdminAuthContext'
 import { useServerClock } from '@/contexts/ServerClockContext'
 import { apiFetch } from '@/lib/api'
+import {
+  formatMoscowDateTime,
+  isoToMoscowInput,
+  moscowInputToIso,
+} from '@/lib/moscow-time'
 
 type FillResult = {
   bookings: number
@@ -36,32 +41,10 @@ type DemoClock = {
   active: boolean
 }
 
-/** datetime-local value from ISO (local wall clock). */
-function isoToLocalInput(iso: string): string {
-  const d = new Date(iso)
-  if (Number.isNaN(d.getTime())) return ''
-  const pad = (n: number) => String(n).padStart(2, '0')
-  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`
-}
-
-function localInputToIso(value: string): string | null {
-  const t = value.trim()
-  if (!t) return null
-  const d = new Date(t)
-  if (Number.isNaN(d.getTime())) return null
-  return d.toISOString()
-}
-
 function formatClockLabel(iso: string): string {
   const d = new Date(iso)
   if (Number.isNaN(d.getTime())) return iso
-  return d.toLocaleString('ru-RU', {
-    day: '2-digit',
-    month: '2-digit',
-    year: 'numeric',
-    hour: '2-digit',
-    minute: '2-digit',
-  })
+  return formatMoscowDateTime(d)
 }
 
 export default function DemoDataButton() {
@@ -84,7 +67,7 @@ export default function DemoDataButton() {
   const loadClock = async () => {
     const res = await apiFetch<DemoClock>('/api/admin/demo-clock')
     setClock(res)
-    setClockInput(isoToLocalInput(res.demoNowIso || res.realNowIso))
+    setClockInput(isoToMoscowInput(res.demoNowIso || res.realNowIso))
   }
 
   const openModal = () => {
@@ -152,7 +135,7 @@ export default function DemoDataButton() {
   }
 
   const applyClock = async () => {
-    const iso = localInputToIso(clockInput)
+    const iso = moscowInputToIso(clockInput)
     if (!iso) {
       setError('Укажите корректную дату и время')
       return
@@ -165,7 +148,7 @@ export default function DemoDataButton() {
         body: JSON.stringify({ demoNowIso: iso }),
       })
       setClock(res)
-      setClockInput(isoToLocalInput(res.demoNowIso || res.effectiveNowIso))
+      setClockInput(isoToMoscowInput(res.demoNowIso || res.effectiveNowIso))
       reloadServerClock()
       showToast(`Демо-время: ${formatClockLabel(res.effectiveNowIso)}`)
     } catch {
@@ -184,7 +167,7 @@ export default function DemoDataButton() {
         body: JSON.stringify({ demoNowIso: null }),
       })
       setClock(res)
-      setClockInput(isoToLocalInput(res.realNowIso))
+      setClockInput(isoToMoscowInput(res.realNowIso))
       reloadServerClock()
       showToast('Время сброшено на реальное серверное')
     } catch {

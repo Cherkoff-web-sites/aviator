@@ -1,5 +1,5 @@
 import { Router, type Request, type Response, type NextFunction } from 'express'
-import { format, isValid, parseISO, startOfDay } from 'date-fns'
+import { format, isValid, parseISO } from 'date-fns'
 import { formatDisplayDate } from '../lib/display-date.js'
 import {
   readStore,
@@ -157,7 +157,7 @@ function expireCertificatesInStore(s: {
 }) {
   // «Сегодня» = эффективные часы store (демо-дата), не wall-clock сервера.
   const now = getStoreNow(s as Parameters<typeof getStoreNow>[0])
-  const today = format(startOfDay(now), 'yyyy-MM-dd')
+  const today = localDateKey(now)
   const nowIso = now.toISOString()
   for (const c of s.certificates) {
     c.paymentStatus = 'PAID'
@@ -256,7 +256,7 @@ apiRouter.get('/health', (_req, res) => res.json({ ok: true }))
 
 apiRouter.get('/public/calendar', (_req, res) => {
   const store = readStore()
-  const from = startOfDay(new Date())
+  const from = new Date(`${localDateKey(getStoreNow(store))}T12:00:00+03:00`)
   const months = store.settings.bookingWindowMonths ?? 12
   const to = addMonthsSafe(from, months)
   const fromKey = toDateKey(from)
@@ -282,7 +282,7 @@ apiRouter.get('/public/certificates/validate', (req, res) => {
     return cn === norm || cn === `№${norm.replace(/^№/, '')}` || cn.replace(/^№/, '') === norm.replace(/^№/, '')
   })
   if (!cert || cert.status !== 'ACTIVE') return res.json({ valid: false })
-  const today = format(startOfDay(getStoreNow(store)), 'yyyy-MM-dd')
+  const today = localDateKey(getStoreNow(store))
   if (cert.validFrom > today || cert.validTo < today) {
     return res.json({ valid: false, reason: 'EXPIRED' })
   }
@@ -881,9 +881,9 @@ apiRouter.post('/public/certificates', async (req, res) => {
     return res.status(400).json({ error: 'Укажите email для отправки сертификата', code: 'VALIDATION' })
   }
 
-  const fromDate = startOfDay(new Date())
-  const today = format(fromDate, 'yyyy-MM-dd')
-  const validTo = format(defaultCertificateValidTo(fromDate), 'yyyy-MM-dd')
+  const today = localDateKey(getStoreNow(readStore()))
+  const fromDate = new Date(`${today}T12:00:00+03:00`)
+  const validTo = localDateKey(defaultCertificateValidTo(fromDate))
   const holdExpiresAt = new Date(Date.now() + EMAIL_HOLD_MS).toISOString()
   const code = generateCode(6)
 
@@ -1032,7 +1032,7 @@ apiRouter.get('/auth/me', sessionMiddleware, (req, res) => {
 apiRouter.use('/admin', sessionMiddleware)
 
 apiRouter.get('/admin/bookings', async (req, res) => {
-  const date = req.query.date ? String(req.query.date) : toDateKey(new Date())
+  const date = req.query.date ? String(req.query.date) : toDateKey(getStoreNow(readStore()))
   let completed = false
   await updateStore((s) => {
     const before = s.bookings.filter((b) => b.status === 'IN_PROGRESS').map((b) => b.id)
@@ -2447,7 +2447,7 @@ function chartDayLabel(dateKey: string): string {
 }
 
 function emptySeriesPoint(): SeriesPoint {
-  const date = format(new Date(), 'yyyy-MM-dd')
+  const date = localDateKey(new Date())
   return { label: chartDayLabel(date), value: 0, date, summary: 'Нет данных за этот день' }
 }
 

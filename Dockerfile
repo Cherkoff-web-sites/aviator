@@ -15,7 +15,7 @@ COPY server/src ./src
 RUN npm run build && npm prune --omit=dev
 
 FROM nginx:alpine
-RUN apk add --no-cache nodejs
+RUN apk add --no-cache nodejs tzdata
 
 WORKDIR /app/server
 COPY --from=api-build /app/package.json /app/package-lock.json ./
@@ -31,6 +31,7 @@ ENV BIND_HOST=127.0.0.1
 ENV STORE_PATH=/app/data/store.json
 ENV UPLOAD_DIR=/app/data/uploads
 ENV NODE_ENV=production
+ENV TZ=Europe/Moscow
 VOLUME /app/data
 EXPOSE 80
 

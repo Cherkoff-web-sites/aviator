@@ -100,6 +100,6 @@ export function isCertificateNumberInputValid(value: string): boolean {
   const t = value.trim().replace(/^№\s*/i, '')
   if (!t || CERT_INVALID.test(t)) return false
   const alnum = t.replace(/[^A-Za-z0-9]/g, '')
-  return alnum.length >= 4 && alnum.length <= 13
+  return alnum.length >= 4
 }
 

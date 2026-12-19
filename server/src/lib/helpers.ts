@@ -1,29 +1,33 @@
-import { addMonths, format, getDay, parseISO, startOfDay, subMonths } from 'date-fns'
+import { addMonths, parseISO, subMonths } from 'date-fns'
 import { getStoreNow } from './clock.js'
+import {
+  addDaysToMoscowDateKey,
+  isMoscowWeekendDateKey,
+  moscowDateKey,
+  moscowMinutes,
+} from './moscow-time.js'
 import type { CalendarDayStatus, DataStore, UserRole } from '../types.js'
 
 export function toDateKey(d: Date | string) {
-  const date = typeof d === 'string' ? parseISO(d) : d
-  return format(startOfDay(date), 'yyyy-MM-dd')
-}
-
-export function isWeekend(d: Date) {
-  const day = getDay(d)
-  return day === 0 || day === 6
+  if (typeof d === 'string') {
+    const m = d.match(/^(\d{4}-\d{2}-\d{2})/)
+    if (m) return m[1]
+    return moscowDateKey(parseISO(d))
+  }
+  return moscowDateKey(d)
 }
 
 export function calendarRangeForRole(role: UserRole, anchor = new Date()) {
-  const today = startOfDay(anchor)
+  const today = new Date(`${moscowDateKey(anchor)}T12:00:00+03:00`)
   if (role === 'PILOT') return { from: today, to: addMonths(today, 2) }
   return { from: subMonths(today, 4), to: addMonths(today, 12) }
 }
 
 export function getDayStatus(store: DataStore, dateKey: string): CalendarDayStatus {
   const override = store.calendar[dateKey]
-  const d = parseISO(dateKey)
   // Сб/Вс всегда выходные: OPEN-override на выходных игнорируем (баг «7 ноября раб. день»).
   // BLOCKED (ТО) на выходных сохраняем.
-  if (isWeekend(d)) {
+  if (isMoscowWeekendDateKey(dateKey)) {
     if (override === 'BLOCKED') return 'BLOCKED'
     return 'HOLIDAY'
   }
@@ -32,12 +36,12 @@ export function getDayStatus(store: DataStore, dateKey: string): CalendarDayStat
 
 export function buildCalendarDays(store: DataStore, from: Date, to: Date) {
   const days: { date: string; status: CalendarDayStatus }[] = []
-  let cursor = startOfDay(from)
-  const end = startOfDay(to)
+  let cursor = toDateKey(from)
+  const end = toDateKey(to)
   while (cursor <= end) {
-    const key = toDateKey(cursor)
-    days.push({ date: key, status: getDayStatus(store, key) })
-    cursor = new Date(cursor.getTime() + 86400000)
+    days.push({ date: cursor, status: getDayStatus(store, cursor) })
+    cursor = addDaysToMoscowDateKey(cursor, 1)
+    if (days.length > 800) break
   }
   return days
 }
@@ -84,12 +88,9 @@ export function ensureStaffShift(
   return true
 }
 
-/** Локальный yyyy-MM-dd без parseISO (чтобы не сдвигать сутки из‑за UTC). */
+/** yyyy-MM-dd по Москве (не по поясу сервера/браузера). */
 export function localDateKey(d: Date) {
-  const y = d.getFullYear()
-  const m = String(d.getMonth() + 1).padStart(2, '0')
-  const day = String(d.getDate()).padStart(2, '0')
-  return `${y}-${m}-${day}`
+  return moscowDateKey(d)
 }
 
 function bookingEndMins(b: { startTime: string; endTime?: string; durationMin?: number }) {
@@ -107,7 +108,7 @@ function bookingEndMins(b: { startTime: string; endTime?: string; durationMin?: 
 export function autoCompletePastBookings(store: DataStore) {
   const now = getStoreNow(store)
   const today = localDateKey(now)
-  const nowMins = now.getHours() * 60 + now.getMinutes()
+  const nowMins = moscowMinutes(now)
   const nowIso = now.toISOString()
   for (const b of store.bookings) {
     const startMins = timeToMinsLocal(b.startTime)

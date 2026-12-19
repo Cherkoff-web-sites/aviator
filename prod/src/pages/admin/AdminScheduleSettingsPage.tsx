@@ -13,7 +13,7 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
-import { BOOKING_TIME_SLOTS } from '@/components/booking/bookingTimeSlots'
+import { BOOKING_DAY_END, BOOKING_TIME_SLOTS } from '@/components/booking/bookingTimeSlots'
 import { useIsMobile } from '@/hooks/use-mobile'
 import { useLiveData } from '@/hooks/useLiveData'
 import { apiFetch } from '@/lib/api'
@@ -36,7 +36,7 @@ type MaintenanceRow = {
   createdAt?: string
 }
 
-const TIME_OPTIONS = [...BOOKING_TIME_SLOTS, '14:00', '19:00', '21:00'] as const
+const TIME_OPTIONS = [...new Set([...BOOKING_TIME_SLOTS, '14:00', BOOKING_DAY_END])].sort()
 
 const selectClass =
   'mt-1 flex h-9 w-full rounded-md border border-input bg-transparent px-3 text-sm shadow-sm'
